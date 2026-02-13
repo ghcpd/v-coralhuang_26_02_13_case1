@@ -220,7 +220,16 @@ class HttpTransport(Transport):
 
         from sentry_sdk import Hub
 
-        self.hub_cls = Hub
+        # The transport used to rely on the Hub class to access contextual
+        # information when sending envelopes.  That dependency is deprecated
+        # and slated for removal in future releases.  We still expose the
+        # attribute for backwards compatibility, but reading or writing it
+        # triggers a DeprecationWarning.  The property implementation below
+        # handles the warning logic.
+        #
+        # Initialize the internal storage directly to avoid emitting a warning
+        # during client initialization.
+        self._hub_cls = Hub
 
     def record_lost_event(
         self,
@@ -453,6 +462,36 @@ class HttpTransport(Transport):
         )
         return None
 
+
+    @property
+    def hub_cls(self):
+        # type: () -> type
+        """Deprecated attribute for custom Hub injection.
+
+        Accessing or assigning this property emits a :class:`DeprecationWarning`.
+        The transport implementation no longer uses ``hub_cls`` internally; the
+        property exists solely for compatibility with user code that may still
+        reference it.  Future versions will remove it entirely.
+        """
+        warnings.warn(
+            "HttpTransport.hub_cls is deprecated and will be removed in a "
+            "future release. Transports should not depend on the Hub API.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self._hub_cls
+
+    @hub_cls.setter
+    def hub_cls(self, value):
+        # type: (type) -> None
+        warnings.warn(
+            "HttpTransport.hub_cls is deprecated and will be removed in a "
+            "future release. Transports should not depend on the Hub API.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        self._hub_cls = value
+
     def _get_pool_options(self, ca_certs):
         # type: (Optional[Any]) -> Dict[str, Any]
         options = {
@@ -548,14 +587,19 @@ class HttpTransport(Transport):
         self, envelope  # type: Envelope
     ):
         # type: (...) -> None
-        hub = self.hub_cls.current
+        # Historically we would grab the current Hub and send the envelope
+        # inside a ``with hub:`` context manager.  This behavior is no longer
+        # required by the transport API; we explicitly avoid any interaction
+        # with the Hub here so that transports are agnostic of SDK state.
+        #
+        # The :attr:`hub_cls` property remains for backwards compatibility but
+        # is no longer consulted during envelope capture.
 
         def send_envelope_wrapper():
             # type: () -> None
-            with hub:
-                with capture_internal_exceptions():
-                    self._send_envelope(envelope)
-                    self._flush_client_reports()
+            with capture_internal_exceptions():
+                self._send_envelope(envelope)
+                self._flush_client_reports()
 
         if not self._worker.submit(send_envelope_wrapper):
             self.on_dropped_event("full_queue")

@@ -76,6 +76,13 @@ See [the documentation](https://docs.sentry.io/platforms/python/integrations/) f
 
 ## Migrating
 
+> **Transport API change:** The HTTP transport no longer depends on the
+> `Hub` class.  The previously exported `HttpTransport.hub_cls` attribute is
+> deprecated and will emit a `DeprecationWarning` if accessed.  It exists only
+> for backwards compatibility and will be removed in a future release.  You
+> don't need to change any configuration unless you were explicitly using this
+> attribute in custom transports.
+
 ### Migrating From `1.x` to `2.x`
 
 If you're on SDK version 1.x, we highly recommend updating to the 2.x major. To make the process easier we've prepared a [migration guide](https://docs.sentry.io/platforms/python/migration/1.x-to-2.x) with the most common changes as well as a [detailed changelog](MIGRATION_GUIDE.md).
