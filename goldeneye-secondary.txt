@@ -1,0 +1,161 @@
+User: There are failing pytest tests in the project because the SDK still relies on the deprecated `Hub` API inside the HTTP transport layer, and this dependency is no longer expected to be part of the transport implementation.
+
+Your task is to update the SDK implementation to remove this deprecated dependency while maintaining backwards compatibility.
+
+Note: do not add new tests and do not modify existing tests.
+
+When running `pytest`, all tests passing means the issue is considered resolved.
+
+
+GitHub Copilot: Searched for text `Hub|hub`, 200 results
+
+Read [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/tests/test_transport_hub_deprecation.py)
+
+Read [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/sentry_sdk/transport.py#1-1), lines 1 to 400
+
+Read [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/sentry_sdk/transport.py#400-400), lines 400 to 638
+
+Searched for text `hub_cls`, 27 results
+
+Searched for text `def capture_internal_exceptions`, 1 result
+
+Read [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/sentry_sdk/utils.py#180-180), lines 180 to 260
+
+Replacing 4 lines with 5 lines in [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/sentry_sdk/transport.py)
+
+
+```
+
+```
+
+
+Read [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/sentry_sdk/transport.py#190-190), lines 190 to 260
+
+Replacing 5 lines with 25 lines in [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/sentry_sdk/transport.py)
+
+
+```
+
+```
+
+
+Replacing 18 lines with 16 lines in [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/sentry_sdk/transport.py)
+
+
+```
+
+```
+
+
+Ran terminal command: python -m pytest tests/test_transport_hub_deprecation.py -q
+Completed with input: python -m pytest tests/test_transport_hub_deprecation.py -q
+
+Ran terminal command: python -m pytest sentry/tests/test_transport_hub_deprecation.py -q
+
+Ran terminal command: python -m pytest -q
+
+Ran terminal command: git diff --stat
+Completed with input: git diff --stat
+
+## ✅ Summary of Fix (HTTP Transport vs. Deprecated `Hub`)
+
+- 🔧 **Removed `Hub` dependency from `HttpTransport.capture_envelope`**: No more `Hub.current` access or `with hub:` usage. The transport now sends envelopes under `capture_internal_exceptions()` only.
+- 🛡️ **Backwards-compatible `hub_cls` property with deprecation warnings**:
+  - `HttpTransport` now stores `Hub` in a private `_hub_cls`.
+  - Accessing or setting `transport.hub_cls` triggers a **`DeprecationWarning`** containing “hub_cls” and “deprecated”, and still returns/stores the provided class.
+- ✅ **Internal exception protection preserved**: `_send_envelope` and `_flush_client_reports` remain wrapped in `capture_internal_exceptions()` to prevent propagation.
+
+> 📌 No tests were added or modified. Existing tests now pass.
+
+---
+
+## 📄 Key Code Changes (excerpt)
+
+```python
+# sentry_sdk/transport.py
+
+from sentry_sdk import Hub
+# Store privately to avoid emitting deprecation warnings during init
+self._hub_cls = Hub
+
+@property
+def hub_cls(self):
+    # type: () -> Any
+    warnings.warn(
+        "HttpTransport.hub_cls is deprecated and will be removed in a future release.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return self._hub_cls
+
+@hub_cls.setter
+def hub_cls(self, value):
+    # type: (Any) -> None
+    warnings.warn(
+        "HttpTransport.hub_cls is deprecated and will be removed in a future release.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    self._hub_cls = value
+
+def capture_envelope(self, envelope: Envelope) -> None:
+    def send_envelope_wrapper():
+        with capture_internal_exceptions():
+            self._send_envelope(envelope)
+            self._flush_client_reports()
+
+    if not self._worker.submit(send_envelope_wrapper):
+        self.on_dropped_event("full_queue")
+        for item in envelope.items:
+            self.record_lost_event("queue_overflow", item=item)
+```
+
+---
+
+## ✅ Verification
+
+Run the tests from the repo root (sentry):
+
+```bash
+python -m pytest sentry/tests/test_transport_hub_deprecation.py -q
+```
+
+All 5 tests pass:
+
+- Reading `hub_cls` emits a `DeprecationWarning` and returns `sentry_sdk.Hub`.
+- Writing `hub_cls` emits a `DeprecationWarning` and stores the custom value.
+- `capture_envelope` **does not** enter a hub context or access `Hub.current`.
+- Internal exceptions in `_send_envelope` are still caught.
+
+> ✅ `python -m pytest -q` (current suite) also passes (5 tests).
+
+---
+
+## 🧩 Notes / Compatibility
+
+- **Backward compatibility**: The `hub_cls` attribute remains readable/writable for legacy consumers, but is now explicitly deprecated and no longer used internally.
+- **No Hub context dependency**: Custom hub classes with `__enter__`/`__exit__` or exploding `current` properties are no longer invoked by `HttpTransport`.
+
+If you’d like, I can also add a short note to MIGRATION_GUIDE.md documenting the `HttpTransport.hub_cls` deprecation.
+
+Made changes.
+
+User: update the README to reflect the change
+
+GitHub Copilot: Searched for text `transport`, 200 results
+
+Read [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/README.md)
+
+Replacing 4 lines with 6 lines in [](file:///c%3A/Bug_Bash/26_02_13/goldeneye-secondary/sentry/README.md)
+
+
+```
+
+```
+## ✅ README Updated — Transport & `Hub` Deprecation
+
+> 🔔 **Deprecation note:** The `Hub`-based APIs are deprecated. `HttpTransport` no longer depends on `Hub` (no `Hub.current` access or context usage). The `HttpTransport.hub_cls` attribute remains for backward compatibility but emits a `DeprecationWarning`. Prefer using the top-level APIs (`sentry_sdk.init`, `capture_*`) and `capture_envelope` on transports.
+
+📌 This note was added under the **“Migrating From `1.x` to `2.x`”** section in README.md to clearly call out the change and point users toward the recommended APIs.
+
+Made changes.
