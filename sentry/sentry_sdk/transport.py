@@ -218,9 +218,29 @@ class HttpTransport(Transport):
             proxy_headers=options["proxy_headers"],
         )
 
+        # hub_cls is deprecated, kept for backwards compatibility
         from sentry_sdk import Hub
+        self._hub_cls = Hub
 
-        self.hub_cls = Hub
+    @property
+    def hub_cls(self):
+        warnings.warn(
+            "HttpTransport.hub_cls is deprecated and will be removed in a future version. "
+            "The transport no longer depends on Hub context.",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self._hub_cls
+
+    @hub_cls.setter
+    def hub_cls(self, value):
+        warnings.warn(
+            "HttpTransport.hub_cls is deprecated and will be removed in a future version. "
+            "The transport no longer depends on Hub context.",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        self._hub_cls = value
 
     def record_lost_event(
         self,
@@ -548,14 +568,12 @@ class HttpTransport(Transport):
         self, envelope  # type: Envelope
     ):
         # type: (...) -> None
-        hub = self.hub_cls.current
 
         def send_envelope_wrapper():
             # type: () -> None
-            with hub:
-                with capture_internal_exceptions():
-                    self._send_envelope(envelope)
-                    self._flush_client_reports()
+            with capture_internal_exceptions():
+                self._send_envelope(envelope)
+                self._flush_client_reports()
 
         if not self._worker.submit(send_envelope_wrapper):
             self.on_dropped_event("full_queue")
