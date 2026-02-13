@@ -86,6 +86,36 @@ The old `raven-python` client has entered maintenance mode and was moved [here](
 
 If you're using `raven-python`, we recommend you to migrate to this new SDK. You can find the benefits of migrating and how to do it in our [migration guide](https://docs.sentry.io/platforms/python/migration/raven-to-sentry-sdk/).
 
+#### Transport & `hub_cls` deprecation
+
+- The transport layer no longer depends on `Hub` context. `HttpTransport.capture_envelope` and other transports run independently of `Hub.current`.
+- `Transport.hub_cls` remains available for backward compatibility but is deprecated: reading or writing it will emit a `DeprecationWarning`. Do not rely on `hub_cls` or `Hub.current` from transport implementations — they may be removed in a future release.
+- Recommendation: If you have custom transport implementations, stop accessing `Hub.current` or entering a Hub context; instead keep transport logic self-contained and rely on passed-in data.
+
+Migration example — update custom transport
+
+Before (deprecated usage):
+
+```python
+class LegacyTransport(sentry_sdk.transport.HttpTransport):
+    def capture_envelope(self, envelope):
+        # Deprecated: accessing Hub.current or entering a Hub context
+        hub = self.hub_cls.current
+        with hub:
+            super().capture_envelope(envelope)
+```
+
+After (recommended):
+
+```python
+class ModernTransport(sentry_sdk.transport.HttpTransport):
+    def capture_envelope(self, envelope):
+        # Do not access Hub.current or enter Hub context from transports.
+        # Keep transport send logic self-contained and use internal helpers
+        # (the SDK protects _send_envelope via capture_internal_exceptions).
+        self._send_envelope(envelope)
+```
+
 ## Contributing to the SDK
 
 Please refer to [CONTRIBUTING.md](CONTRIBUTING.md).

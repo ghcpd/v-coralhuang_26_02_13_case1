@@ -188,5 +188,27 @@ Looking to upgrade from Sentry SDK 1.x to 2.x? Here's a comprehensive list of wh
   )
   ```
 - Deprecated `sentry_sdk.transport.Transport.capture_event`. Please use `sentry_sdk.transport.Transport.capture_envelope`, instead.
+- Transport implementations should no longer depend on the `Hub` API (for example, `Hub.current` or entering a Hub context). `Transport.hub_cls` is deprecated — reading or writing it will emit a `DeprecationWarning`. Transports should keep their send logic self-contained and avoid accessing global Hub state.
+
+  Before (deprecated transport depending on Hub):
+
+  ```python
+  class LegacyTransport(sentry_sdk.transport.HttpTransport):
+      def capture_envelope(self, envelope):
+          # Deprecated: accessing Hub.current or entering a Hub context
+          hub = self.hub_cls.current
+          with hub:
+              super().capture_envelope(envelope)
+  ```
+
+  After (recommended transport):
+
+  ```python
+  class ModernTransport(sentry_sdk.transport.HttpTransport):
+      def capture_envelope(self, envelope):
+          # Transport logic should be self-contained and not touch Hub.current
+          self._send_envelope(envelope)
+  ```
+
 - Passing a function to `sentry_sdk.init`'s `transport` keyword argument has been deprecated. If you wish to provide a custom transport, please pass a `sentry_sdk.transport.Transport` instance or a subclass.
 - The parameter `propagate_hub` in `ThreadingIntegration()` was deprecated and renamed to `propagate_scope`.
