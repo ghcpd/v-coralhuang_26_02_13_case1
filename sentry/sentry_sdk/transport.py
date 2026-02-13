@@ -218,9 +218,37 @@ class HttpTransport(Transport):
             proxy_headers=options["proxy_headers"],
         )
 
+        # NOTE: HttpTransport no longer uses Hub internally. The attribute is
+        # kept for backwards compatibility, but access is deprecated.
         from sentry_sdk import Hub
 
-        self.hub_cls = Hub
+        # Set the underlying value directly to avoid triggering deprecation
+        # warnings during initialization.
+        self._hub_cls = Hub
+
+    # NOTE: Deprecated backwards-compat shim. HttpTransport no longer depends
+    # on Hub; hub_cls remains for compatibility only.
+    @property
+    def hub_cls(self):
+        # type: () -> Any
+        warnings.warn(
+            "HttpTransport.hub_cls is deprecated and no longer used. This "
+            "attribute will be removed in a future release.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return getattr(self, "_hub_cls", None)
+
+    @hub_cls.setter
+    def hub_cls(self, value):
+        # type: (Any) -> None
+        warnings.warn(
+            "HttpTransport.hub_cls is deprecated and no longer used. This "
+            "attribute will be removed in a future release.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        self._hub_cls = value
 
     def record_lost_event(
         self,
@@ -548,14 +576,14 @@ class HttpTransport(Transport):
         self, envelope  # type: Envelope
     ):
         # type: (...) -> None
-        hub = self.hub_cls.current
 
         def send_envelope_wrapper():
             # type: () -> None
-            with hub:
-                with capture_internal_exceptions():
-                    self._send_envelope(envelope)
-                    self._flush_client_reports()
+            # HttpTransport no longer depends on Hub context. Keep internal
+            # errors silenced via capture_internal_exceptions as before.
+            with capture_internal_exceptions():
+                self._send_envelope(envelope)
+                self._flush_client_reports()
 
         if not self._worker.submit(send_envelope_wrapper):
             self.on_dropped_event("full_queue")
