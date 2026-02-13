@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Various fixes & improvements
+
+- **Transport Layer Improvements**: Removed deprecated `Hub` API dependency from HTTP transport layer (#xxxx) by @contributor
+  - The `HttpTransport.hub_cls` attribute is now deprecated and will emit `DeprecationWarning` when accessed
+  - `capture_envelope()` no longer depends on Hub context, improving modularity and reducing coupling
+  - Backwards compatibility is maintained - existing code using `hub_cls` will continue to work with deprecation warnings
+
 ## 2.7.1
 
 ### Various fixes & improvements
