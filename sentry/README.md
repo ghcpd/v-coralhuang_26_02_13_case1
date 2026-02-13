@@ -86,6 +86,21 @@ The old `raven-python` client has entered maintenance mode and was moved [here](
 
 If you're using `raven-python`, we recommend you to migrate to this new SDK. You can find the benefits of migrating and how to do it in our [migration guide](https://docs.sentry.io/platforms/python/migration/raven-to-sentry-sdk/).
 
+## Recent Changes
+
+### HTTP Transport: Hub Context Deprecation
+
+The `HttpTransport.hub_cls` attribute is now deprecated. The HTTP transport layer no longer depends on the Hub context for sending envelopes, making it more independent and modular.
+
+**What changed:**
+- The transport no longer uses `Hub.current` or enters the Hub context manager when sending envelopes
+- The `hub_cls` property is still available for backwards compatibility but triggers a `DeprecationWarning` when accessed
+- Exception handling is still protected through `capture_internal_exceptions()` to ensure SDK errors don't propagate to user code
+
+**For most users:** No changes are required. This is an internal implementation detail that doesn't affect the public API.
+
+**If you have custom transports:** If you've extended `HttpTransport` and rely on `hub_cls`, please update your implementation to remove the dependency on the Hub context.
+
 ## Contributing to the SDK
 
 Please refer to [CONTRIBUTING.md](CONTRIBUTING.md).
