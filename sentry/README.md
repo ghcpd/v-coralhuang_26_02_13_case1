@@ -80,6 +80,8 @@ See [the documentation](https://docs.sentry.io/platforms/python/integrations/) f
 
 If you're on SDK version 1.x, we highly recommend updating to the 2.x major. To make the process easier we've prepared a [migration guide](https://docs.sentry.io/platforms/python/migration/1.x-to-2.x) with the most common changes as well as a [detailed changelog](MIGRATION_GUIDE.md).
 
+> 🔔 **Deprecation note:** The `Hub`-based APIs are deprecated. `HttpTransport` no longer depends on `Hub` (no `Hub.current` access or context usage). The `HttpTransport.hub_cls` attribute remains for backward compatibility but emits a `DeprecationWarning`. Prefer using the top-level APIs (`sentry_sdk.init`, `capture_*`) and `capture_envelope` on transports.
+
 ### Migrating From `raven-python`
 
 The old `raven-python` client has entered maintenance mode and was moved [here](https://github.com/getsentry/raven-python).
