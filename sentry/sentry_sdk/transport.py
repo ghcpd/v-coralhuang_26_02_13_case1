@@ -220,7 +220,41 @@ class HttpTransport(Transport):
 
         from sentry_sdk import Hub
 
-        self.hub_cls = Hub
+        self._hub_cls = Hub
+
+    @property
+    def hub_cls(self):
+        # type: () -> Any
+        """
+        Deprecated: The hub_cls attribute is no longer part of the transport API.
+        
+        The transport no longer depends on the Hub context for sending envelopes.
+        This property is kept for backwards compatibility only.
+        """
+        warnings.warn(
+            "hub_cls is deprecated and will be removed in a future version. "
+            "The transport no longer depends on the Hub context.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self._hub_cls
+
+    @hub_cls.setter
+    def hub_cls(self, value):
+        # type: (Any) -> None
+        """
+        Deprecated: The hub_cls attribute is no longer part of the transport API.
+        
+        Setting this value is kept for backwards compatibility but has no effect
+        on the transport behavior since it no longer uses the Hub context.
+        """
+        warnings.warn(
+            "hub_cls is deprecated and will be removed in a future version. "
+            "The transport no longer depends on the Hub context.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        self._hub_cls = value
 
     def record_lost_event(
         self,
@@ -548,14 +582,11 @@ class HttpTransport(Transport):
         self, envelope  # type: Envelope
     ):
         # type: (...) -> None
-        hub = self.hub_cls.current
-
         def send_envelope_wrapper():
             # type: () -> None
-            with hub:
-                with capture_internal_exceptions():
-                    self._send_envelope(envelope)
-                    self._flush_client_reports()
+            with capture_internal_exceptions():
+                self._send_envelope(envelope)
+                self._flush_client_reports()
 
         if not self._worker.submit(send_envelope_wrapper):
             self.on_dropped_event("full_queue")
