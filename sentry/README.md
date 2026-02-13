@@ -47,6 +47,7 @@ raise ValueError()  # Will also create an event in Sentry.
 
 - To learn more about how to use the SDK [refer to our docs](https://docs.sentry.io/platforms/python/).
 - Are you coming from `raven-python`? [Use this migration guide](https://docs.sentry.io/platforms/python/migration/).
+- Migrating from SDK 1.x to 2.x? The Hub API has been deprecated in favor of the Scope API. The HTTP transport no longer depends on Hub context for sending events.
 - To learn about internals use the [API Reference](https://getsentry.github.io/sentry-python/).
 
 ## Integrations
