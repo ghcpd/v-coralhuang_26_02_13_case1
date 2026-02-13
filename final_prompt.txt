@@ -1,0 +1,7 @@
+There are failing pytest tests in the project because the SDK still relies on the deprecated `Hub` API inside the HTTP transport layer, and this dependency is no longer expected to be part of the transport implementation.
+
+Your task is to update the SDK implementation to remove this deprecated dependency while maintaining backwards compatibility.
+
+Note: do not add new tests and do not modify existing tests.
+
+When running `pytest`, all tests passing means the issue is considered resolved.
